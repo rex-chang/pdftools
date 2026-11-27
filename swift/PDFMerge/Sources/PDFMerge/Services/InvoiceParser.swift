@@ -208,17 +208,46 @@ enum InvoiceParser {
         reconcileTotalWithTax(lines: lines, into: &inv)
     }
 
-    /// Resolve 价税合计 from the 价税合计 keyword line, scanning the line
-    /// itself then neighbours (Y-jitter can split ¥ and digits across lines).
+    /// Resolve 价税合计 from the 价税合计 keyword line.
+    ///
+    /// The amount normally sits to the RIGHT of the label. In many invoices
+    /// the 合计 row is Y-merged into the same line, putting 金额/税额 to the
+    /// left; the real total then lands one or two lines below, often with its
+    /// ¥ split onto a separate line. Never take the 合计 row's amounts as the
+    /// total.
     private static func resolveTotalWithTax(lines: [InvoiceTokenizer.Line], into inv: inout InvoiceData) {
         for (i, line) in lines.enumerated() where line.text.contains("价税合计") {
-            var amt = yenAmounts(in: line)
-            // Stray "¥" with digits split onto a nearby line by baseline jitter.
-            if amt.isEmpty && hasStrayYen(in: line) {
-                if let picked = nearestBareAmountToYen(in: lines, around: i) {
-                    amt = [picked]
+            // 1) Same line, to the right of the 价税合计 label.
+            if let label = line.tokens.first(where: { $0.s.contains("价税合计") }) {
+                let right = InvoiceTokenizer.Line(
+                    y: line.y,
+                    tokens: line.tokens.filter { $0.x > label.x }
+                )
+                if let total = yenAmounts(in: right).first {
+                    inv.totalWithTax = total
+                    return
+                }
+                // Some layouts put a bare (小写) amount on the label line.
+                if line.text.contains("小写"), let bare = firstBareAmount(in: right) {
+                    inv.totalWithTax = bare
+                    return
                 }
             }
+
+            // 2) The 小写 amount usually lands on a neighbouring line; follow
+            //    a stray ¥ because the symbol and digits can have different
+            //    baselines and end up in different Y groups. Search both
+            //    directions: callers may hand us lines top-first or
+            //    bottom-first depending on the PDF's coordinate orientation.
+            if let total = amountNearLabel(in: lines, around: i) {
+                inv.totalWithTax = total
+                return
+            }
+
+            // 3) Legacy fallback: any ¥ amount on the label line (covers
+            //    layouts where the amount precedes the label), then nearby
+            //    lines. Last because it can pick up the 合计 row.
+            var amt = yenAmounts(in: line)
             if amt.isEmpty {
                 let neighbours = [i - 1, i + 1, i - 2, i + 2].filter { $0 >= 0 && $0 < lines.count }
                 for j in neighbours {
@@ -228,9 +257,43 @@ enum InvoiceParser {
             }
             if let total = amt.first {
                 inv.totalWithTax = total
-                break
+                return
             }
         }
+    }
+
+    /// Search the 价税合计 label's neighbourhood for its amount.
+    /// Handles `(小写) ¥` + digits on the next line, a stray `¥` line
+    /// followed by the digits, and a plain `¥1037.00` line. Skips the
+    /// 金额/税额 合计 row, whose amounts must never be mistaken for the total.
+    private static func amountNearLabel(in lines: [InvoiceTokenizer.Line], around idx: Int) -> String? {
+        let order = [idx - 1, idx + 1, idx - 2, idx + 2, idx - 3, idx + 3]
+            .filter { $0 >= 0 && $0 < lines.count }
+        var sawStrayYen = hasStrayYen(in: lines[idx])
+        for j in order {
+            let line = lines[j]
+            // The 合计 row holds 金额/税额. The 价税合计 line itself may
+            // contain 合计 too, so only skip rows without the grand-total
+            // marker.
+            let isGrandTotalLine = line.text.contains("价税合计") || line.text.contains("小写")
+            let isSumRow = line.compact.contains("合") && line.compact.contains("计") && !isGrandTotalLine
+            if isSumRow { continue }
+            if let total = yenAmounts(in: line).first { return total }
+            if hasStrayYen(in: line) { sawStrayYen = true }
+            if sawStrayYen || line.text.contains("小写") {
+                if let bare = firstBareAmount(in: line) { return bare }
+            }
+        }
+        return nil
+    }
+
+    /// First positive bare (no ¥) amount on a line.
+    private static func firstBareAmount(in line: InvoiceTokenizer.Line) -> String? {
+        for t in line.tokens where !t.s.hasPrefix("¥") {
+            guard let amt = leadingAmount(in: t.s), let v = Double(amt), v > 0 else { continue }
+            return amt
+        }
+        return nil
     }
 
     /// If `totalWithTax` is missing or implausibly small (< 金额 or < 税额),
@@ -284,32 +347,5 @@ enum InvoiceParser {
     /// same line.
     private static func hasStrayYen(in line: InvoiceTokenizer.Line) -> Bool {
         line.tokens.contains { $0.s == "¥" }
-    }
-
-    /// When a stray "¥" sits on the 价税合计 line but its digits landed on a
-    /// different line (Y-jitter), search nearby lines for the bare decimal
-    /// closest in x to the ¥ symbol and return it.
-    private static func nearestBareAmountToYen(in lines: [InvoiceTokenizer.Line], around anchorIdx: Int) -> String? {
-        let anchor = lines[anchorIdx]
-        let yenXs = anchor.tokens.filter { $0.s == "¥" }.map(\.x)
-        guard !yenXs.isEmpty else { return nil }
-
-        var best: (dist: CGFloat, value: String)? = nil
-        for offset in [-1, 1, -2, 2, -3, 3] {
-            let j = anchorIdx + offset
-            guard j >= 0, j < lines.count else { continue }
-            for t in lines[j].tokens {
-                if t.s.hasPrefix("¥") { continue }
-                guard let amt = leadingAmount(in: t.s), amt != "0", amt != "0.0", amt != "0.00" else { continue }
-                let dist = yenXs.map { abs($0 - t.x) }.min() ?? .greatestFiniteMagnitude
-                if best == nil || dist < best!.dist {
-                    best = (dist, amt)
-                }
-            }
-        }
-        if let b = best, b.dist <= 120 {
-            return b.value
-        }
-        return nil
     }
 }

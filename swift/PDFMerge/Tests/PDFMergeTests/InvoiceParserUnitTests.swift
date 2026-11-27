@@ -206,4 +206,64 @@ final class InvoiceParserUnitTests: XCTestCase {
         XCTAssertEqual(inv.totalBefore, "569.81")
         XCTAssertEqual(inv.taxAmount, "0.00")
     }
+
+    /// 价税合计 label is Y-merged with the 合计 row (金额/税额 on the left);
+    /// the real total sits on a line below, after the 大写 amount. The parser
+    /// receives lines bottom-first, so the total line comes BEFORE the merged
+    /// 合计/价税合计 line in the array.
+    func testParse_grandTotalBelowMergedSumRow() {
+        let lines = [
+            InvoiceTokenizer.Line(y: 10, tokens: [
+                .init(x: 10, y: 0, s: "¥1037.00"),
+                .init(x: 100, y: 0, s: "（小写）"),
+            ]),
+            InvoiceTokenizer.Line(y: 20, tokens: [
+                .init(x: 10, y: 0, s: "壹仟零叁拾柒圆整"),
+            ]),
+            InvoiceTokenizer.Line(y: 30, tokens: [
+                .init(x: 10, y: 0, s: "合"),
+                .init(x: 20, y: 0, s: "计"),
+                .init(x: 50, y: 0, s: "¥978.30"),
+                .init(x: 200, y: 0, s: "¥58.70"),
+                .init(x: 400, y: 0, s: "价税合计（大写）"),
+            ]),
+        ]
+        var inv = InvoiceData(fileName: "fliggy.pdf")
+        InvoiceParser.parse(lines: lines, into: &inv)
+        XCTAssertEqual(inv.totalWithTax, "1037.00")
+        XCTAssertEqual(inv.totalBefore, "978.30")
+        XCTAssertEqual(inv.taxAmount, "58.70")
+    }
+
+    /// 价税合计 line has no amount; `(小写) ¥` is on the label line, the ¥
+    /// symbol lands on its own line, and the digits on the next. The 合计 row
+    /// (above on the page, later in the bottom-first array) must be skipped.
+    func testParse_grandTotalBelowStrayYen() {
+        let lines = [
+            InvoiceTokenizer.Line(y: 10, tokens: [
+                .init(x: 10, y: 0, s: "282.00"),
+                .init(x: 100, y: 0, s: "订单号：2021061500155"),
+            ]),
+            InvoiceTokenizer.Line(y: 20, tokens: [
+                .init(x: 10, y: 0, s: "¥"),
+            ]),
+            InvoiceTokenizer.Line(y: 30, tokens: [
+                .init(x: 10, y: 0, s: "价税合计(大写)"),
+                .init(x: 100, y: 0, s: "贰佰捌拾贰圆整"),
+                .init(x: 200, y: 0, s: "(小写)"),
+            ]),
+            InvoiceTokenizer.Line(y: 40, tokens: [
+                .init(x: 10, y: 0, s: "-0.45"),
+                .init(x: 50, y: 0, s: "合"),
+                .init(x: 70, y: 0, s: "计"),
+                .init(x: 100, y: 0, s: "¥266.03"),
+                .init(x: 200, y: 0, s: "¥15.97"),
+            ]),
+        ]
+        var inv = InvoiceData(fileName: "dianzi.pdf")
+        InvoiceParser.parse(lines: lines, into: &inv)
+        XCTAssertEqual(inv.totalWithTax, "282.00")
+        XCTAssertEqual(inv.totalBefore, "266.03")
+        XCTAssertEqual(inv.taxAmount, "15.97")
+    }
 }
