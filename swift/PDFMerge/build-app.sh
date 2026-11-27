@@ -116,7 +116,7 @@ PLIST
 # Refresh LaunchServices icon cache so the new icon shows up immediately.
 touch "$APP_BUNDLE"
 
-# Ad-hoc sign (matches the Go build's signature level).
+# Ad-hoc sign so the locally built app launches without Gatekeeper prompts.
 codesign --force --sign - "$APP_BUNDLE" >/dev/null 2>&1 || true
 
 echo ""

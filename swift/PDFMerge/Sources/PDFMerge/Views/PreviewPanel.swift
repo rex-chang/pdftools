@@ -2,7 +2,7 @@ import SwiftUI
 import PDFKit
 
 /// Right panel: renders the selected PDF's actual pages via PDFKit.
-/// Replaces the Go version's text-only preview with a real document view.
+/// Renders the selected PDF with a real PDFKit document view.
 struct PreviewPanel: View {
     @ObservedObject var state: AppState
 

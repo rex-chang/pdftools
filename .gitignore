@@ -1,11 +1,7 @@
-# Go build output (root binary only — leading slash locks to repo root)
-/pdfmerge
-*.exe
-*.exe~
-*.dll
-*.so
-*.dylib
+# macOS
 .DS_Store
+
+# Editors
 *.swp
 *.swo
 
@@ -18,7 +14,7 @@ swift/PDFMerge/build/
 swift/PDFMerge/.swiftpm/
 swift/PDFMerge/Package.resolved
 
-# local debug/scratch programs
+# local debug/scratch programs (not part of the app)
 debug/
 diagnose/
 test_invoice/

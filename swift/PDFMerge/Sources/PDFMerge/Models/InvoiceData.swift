@@ -1,6 +1,6 @@
 import Foundation
 
-/// Invoice price/tax data. Mirrors Go `pdf.InvoiceData`.
+/// Invoice price/tax data extracted from a PDF.
 ///
 /// Lives in its own file so the model can be unit-tested without pulling in
 /// PDFKit or the extraction logic.

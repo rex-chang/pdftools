@@ -3,7 +3,6 @@ import AppKit
 import UniformTypeIdentifiers
 
 /// Invoice extraction result dialog with CSV export + raw-text debug view.
-/// Mirrors Go `ui/invoice.go` (ShowInvoiceDialog).
 struct InvoiceDialog: View {
     let results: [InvoiceData]
     /// Paths matching `results`, used to compute raw debug text on demand
@@ -135,7 +134,7 @@ struct InvoiceDialog: View {
     }
 }
 
-/// Raw plain-text debug viewer. Mirrors Go `showDebugText`.
+/// Raw plain-text debug viewer.
 struct DebugTextDialog: View {
     let texts: [String]
     @Binding var isPresented: Bool

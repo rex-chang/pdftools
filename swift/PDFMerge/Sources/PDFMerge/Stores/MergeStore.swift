@@ -74,7 +74,7 @@ final class MergeStore: ObservableObject {
         }
         let outputPath = (dir as NSString).appendingPathComponent(name)
 
-        // Cancel any in-flight merge (mirrors Go's context cancel swap).
+        // Cancel any in-flight merge before starting a new one.
         mergeTask?.cancel()
         // Bump generation so any in-flight finish callback from the previous
         // merge knows it's stale and won't overwrite our state.
@@ -147,7 +147,7 @@ final class MergeStore: ObservableObject {
 
     // MARK: Helpers
 
-    /// yyyyMMdd_HHmmss, matching Go's time.Now().Format("20060102_150405").
+    /// yyyyMMdd_HHmmss timestamp for the default output filename.
     private static func timestamp() -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")

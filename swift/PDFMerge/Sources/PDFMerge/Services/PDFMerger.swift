@@ -1,10 +1,10 @@
 import Foundation
 import PDFKit
 
-/// PDF operations. Mirrors Go `pdf/merge.go` and `pdf/preview.go`.
+/// PDF operations: page count and ordered merge via PDFKit.
 enum PDFMerger {
-    /// Page count for a PDF file. Returns 0 on failure (matches Go behaviour
-    /// where callers fall back to 0 on error).
+    /// Page count for a PDF file. Returns 0 on failure so callers can treat
+    /// unreadable files as empty.
     static func pageCount(at path: String) -> Int {
         guard let doc = PDFDocument(url: URL(fileURLWithPath: path)) else { return 0 }
         return doc.pageCount

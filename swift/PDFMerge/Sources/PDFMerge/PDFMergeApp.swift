@@ -1,7 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// App entry point. Mirrors Go `main.go` + `ui/app.go`.
+/// App entry point: creates the shared AppState and hosts the main window.
 @main
 struct PDFMergeApp: App {
     @StateObject private var state = AppState()
@@ -48,7 +48,7 @@ struct PDFMergeApp: App {
 
 /// Main layout: HSplit(left queue 42% / right preview) with bottom settings bar.
 /// Owns the drop target so the highlight overlay can react to it.
-/// Mirrors Go's HSplit(0.42) + Border(settings at bottom).
+/// The split ratio is fixed; the settings bar sits below both panels.
 struct ContentView: View {
     @EnvironmentObject var state: AppState
     @State private var isDropTargeted = false
@@ -74,7 +74,7 @@ struct ContentView: View {
         )
     }
 
-    /// Drag-and-drop PDF files. Mirrors Go `Window.SetOnDropped`.
+    /// Drag-and-drop PDF files onto the window.
     ///
     /// `NSItemProvider.loadObject` invokes its completion handler on an
     /// arbitrary background queue, and multiple providers run concurrently.

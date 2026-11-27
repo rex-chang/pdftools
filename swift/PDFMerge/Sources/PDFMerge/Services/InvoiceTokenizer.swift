@@ -15,7 +15,7 @@ enum InvoiceTokenizer {
     /// space. 0.015 ≈ 3pt on a typical invoice height (~792pt).
     static let ocrLineTolerance: CGFloat = 0.015
 
-    /// A positioned text fragment, matching Go's `pdf.Text{X, Y, S}`.
+    /// A positioned text fragment in PDF points (y grows upward).
     struct Token {
         let x: CGFloat
         let y: CGFloat

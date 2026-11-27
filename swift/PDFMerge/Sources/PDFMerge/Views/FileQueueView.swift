@@ -2,7 +2,6 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Left panel: file queue + toolbar + empty state.
-/// Mirrors Go `ui/filelist.go`.
 struct FileQueueView: View {
     @ObservedObject var state: AppState
 

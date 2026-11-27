@@ -1,6 +1,6 @@
 import Foundation
 
-/// Human-readable byte formatting. Mirrors Go `utils.FormatSize`.
+/// Human-readable byte formatting.
 enum Format {
     private static let kb: Double = 1024
     private static let mb: Double = 1024 * kb
@@ -20,7 +20,7 @@ enum Format {
         return "\(bytes) B"
     }
 
-    /// True when path has a `.pdf` extension (case-insensitive). Mirrors Go `utils.IsPDF`.
+    /// True when path has a `.pdf` extension (case-insensitive).
     static func isPDF(_ path: String) -> Bool {
         (path as NSString).pathExtension.lowercased() == "pdf"
     }

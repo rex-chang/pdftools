@@ -2,7 +2,6 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Bottom bar: output settings + merge/extract buttons + progress.
-/// Mirrors Go `ui/settings.go`.
 ///
 /// Spans all three stores: merge settings + status come from `merge`,
 /// extraction status from `invoice`, and the file count that gates the

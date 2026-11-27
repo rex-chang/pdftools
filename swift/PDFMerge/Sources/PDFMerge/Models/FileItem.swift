@@ -1,7 +1,7 @@
 import Foundation
 import CryptoKit
 
-/// A PDF file queued for merge. Mirrors the Go `FileItem` struct.
+/// A PDF file queued for merge.
 ///
 /// Identifiable by path: the path is already unique in the queue (addFiles
 /// dedups by path), so using it as `id` keeps SwiftUI's diffing consistent
